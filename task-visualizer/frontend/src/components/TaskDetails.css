@@ -1,0 +1,640 @@
+/* TaskDetails - Clean & Professional */
+
+.task-details {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+}
+
+.details-header h2 {
+  font-size: 1.875rem;
+  color: #1e293b;
+  margin: 0;
+}
+
+.task-id {
+  font-family: monospace;
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-top: 0.5rem;
+}
+
+.task-status-badge-large {
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  align-self: flex-start;
+}
+
+.details-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* TaskTimeline Component Styles - matching task-demo */
+
+.task-timeline {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1.5rem;
+}
+
+.timeline-header {
+  margin-bottom: 2rem;
+}
+
+.timeline-header h3 {
+  font-size: 1.25rem;
+  color: #1e293b;
+  margin: 0;
+}
+
+/* Timeline Stages */
+.timeline-stages {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  margin-bottom: 2rem;
+}
+
+.timeline-stage-wrapper {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.timeline-stage-wrapper:last-child {
+  flex: 0;
+}
+
+.timeline-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  position: relative;
+  z-index: 2;
+}
+
+.stage-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  transition: all 0.3s ease;
+  border: 3px solid #e2e8f0;
+  background: white;
+  color: #94a3b8;
+}
+
+/* Completed stage - done */
+.timeline-stage.completed .stage-icon {
+  background: #10b981;
+  border-color: #10b981;
+  color: white;
+}
+
+/* In Progress stage - next step happening now */
+.timeline-stage.in-progress .stage-icon {
+  background: white;
+  border-color: #3b82f6;
+  color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+  animation: gentle-pulse 2s ease-in-out infinite;
+}
+
+@keyframes gentle-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.1);
+  }
+}
+
+/* Pending stage - not started */
+.timeline-stage.pending .stage-icon {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #94a3b8;
+}
+
+.stage-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.stage-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.timeline-stage.in-progress .stage-label {
+  color: #3b82f6;
+}
+
+.timeline-stage.pending .stage-label {
+  color: #94a3b8;
+}
+
+.stage-description {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.timeline-stage.pending .stage-description {
+  color: #cbd5e1;
+}
+
+/* Connector Line */
+.timeline-connector {
+  flex: 1;
+  height: 3px;
+  background: #e2e8f0;
+  margin: 0 1rem;
+  position: relative;
+  top: -2rem;
+  transition: background 0.3s ease;
+}
+
+.timeline-connector.completed {
+  background: #10b981;
+}
+
+/* Current Status Indicator */
+.timeline-current-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  border-left: 4px solid #3b82f6;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3b82f6;
+  animation: blink 1.5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.status-text {
+  font-size: 0.875rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+/* Error State (Cancelled/Failed) */
+.task-timeline-error {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1.5rem;
+}
+
+.timeline-error-content {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: #fef2f2;
+  border-radius: 8px;
+  border-left: 4px solid #ef4444;
+}
+
+.timeline-error-icon {
+  font-size: 2.5rem;
+  flex-shrink: 0;
+  font-weight: 700;
+  color: #ef4444;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #ef4444;
+}
+
+.timeline-error-text strong {
+  display: block;
+  font-size: 1.125rem;
+  color: #991b1b;
+  margin-bottom: 0.5rem;
+}
+
+.timeline-error-text p {
+  font-size: 0.875rem;
+  color: #991b1b;
+  margin: 0;
+}
+
+/* Actions Bar */
+.actions-bar {
+  background: white;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-refresh-simple {
+  padding: 0.625rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.btn-refresh-simple:hover {
+  background: #e2e8f0;
+}
+
+.polling-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.polling-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.polling-indicator {
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.next-refresh {
+  font-weight: 600;
+  color: #10b981;
+  min-width: 24px;
+  text-align: center;
+}
+
+/* Scene Card */
+.scene-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.scene-card h3 {
+  margin: 0 0 1.25rem 0;
+  font-size: 1.125rem;
+  color: #1e293b;
+}
+
+.scene-time {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.scene-time-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.scene-time-value {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.scene-time-value div {
+  font-size: 0.9375rem;
+  color: #334155;
+}
+
+.scene-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+}
+
+.scene-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.scene-meta-item span {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.scene-meta-item strong {
+  font-size: 1rem;
+  color: #1e293b;
+}
+
+/* Task Info Card */
+.task-info-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.task-info-card h3 {
+  margin: 0 0 1.25rem 0;
+  font-size: 1.125rem;
+  color: #1e293b;
+}
+
+.task-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.25rem;
+}
+
+.task-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.task-info-item span {
+  font-size: 0.8125rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.task-info-item strong {
+  font-size: 0.9375rem;
+  color: #1e293b;
+}
+
+/* Products Card */
+.products-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.products-card h3 {
+  margin: 0 0 1.25rem 0;
+  font-size: 1.125rem;
+  color: #1e293b;
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.product-item {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.product-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.product-type {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.9375rem;
+}
+
+.product-size {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.product-meta {
+  font-size: 0.8125rem;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.product-assets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.product-download {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Terminal State Card */
+.terminal-state-card {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  margin-top: 2rem;
+  border-left: 4px solid #ef4444;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.terminal-state-card.canceled {
+  border-left-color: #f59e0b;
+}
+
+.terminal-state-card.rejected {
+  border-left-color: #ef4444;
+}
+
+.terminal-state-card.failed {
+  border-left-color: #dc2626;
+}
+
+.terminal-state-card.expired {
+  border-left-color: #f97316;
+}
+
+.terminal-state-card.returned {
+  border-left-color: #6b7280;
+}
+
+.terminal-state-card h3 {
+  margin: 0 0 1rem 0;
+  color: #1f2937;
+  font-size: 1.25rem;
+}
+
+.terminal-state-info > p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Loading & Error States */
+.loading {
+  text-align: center;
+  padding: 3rem;
+  color: #64748b;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 1rem;
+  border: 3px solid #e2e8f0;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 1rem;
+  color: #dc2626;
+  margin-bottom: 1rem;
+}
+
+.no-products {
+  text-align: center;
+  padding: 2rem;
+  color: #64748b;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .task-details {
+    padding: 1rem;
+  }
+
+  .details-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .timeline-stages {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .timeline-stage-wrapper {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .timeline-connector {
+    width: 3px;
+    height: 40px;
+    margin: 0;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .stage-icon {
+    width: 56px;
+    height: 56px;
+    font-size: 1.5rem;
+  }
+
+  .timeline-error-content {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .actions-bar {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .polling-info {
+    justify-content: center;
+  }
+
+  .task-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .products-grid {
+    grid-template-columns: 1fr;
+  }
+}
