@@ -19,6 +19,12 @@ Make sure you visit our [developer documentation](https://docs.iceye.com/constel
 | ------- | ----------- |
 | [tasking-demo](tasking-demo) | Full-stack React + FastAPI application demonstrating the complete workflow for requesting satellite imagery captures using ICEYE's Tasking API. Includes OAuth2 authentication, contract management, interactive map, task monitoring, and product downloads. |
 
+### Tools & Viewers
+
+| Example | Description |
+| ------- | ----------- |
+| [dc-viewer](dc-viewer) | Zero-install browser viewer for visualizing ICEYE Detect & Classify (D&C) results overlaid on SAR imagery. Load your quickortho PNG + KML and detection GeoJSON to see color-coded detections on an interactive map. |
+
 <p>&nbsp;</p>
 
 ---

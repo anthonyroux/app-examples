@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>ICEYE D&C Viewer</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+
+        /* --- Header bar --- */
+        .header {
+            position: absolute; top: 0; left: 0; right: 0; height: 56px;
+            background: #0f172a; color: #f8fafc; padding: 0 24px;
+            display: flex; align-items: center; gap: 16px; z-index: 1000;
+        }
+        .header h1 { margin: 0; font-size: 18px; font-weight: 600; white-space: nowrap; }
+        .header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+        .header input[type="file"] { display: none; }
+        .btn {
+            background: #334155; color: #f8fafc; border: 1px solid #475569;
+            padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px;
+            transition: background 0.15s;
+        }
+        .btn:hover { background: #475569; }
+        #status { color: #94a3b8; font-size: 12px; }
+        #status.loading { color: #fbbf24; }
+
+        /* --- Map --- */
+        #map { position: absolute; top: 56px; bottom: 0; width: 100%; }
+
+        /* --- Layer control panel --- */
+        .panel {
+            position: absolute; z-index: 1000;
+            background: #fff; padding: 16px; border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-size: 13px;
+        }
+        .panel h3 { margin: 0 0 12px 0; font-size: 14px; font-weight: 600; }
+        .panel label { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+        .panel label input[disabled] { opacity: 0.4; }
+
+        .layer-control { top: 66px; right: 10px; min-width: 200px; }
+        .slider-row { margin: 12px 0 4px; }
+        .slider-label { font-size: 11px; color: #64748b; margin-bottom: 4px; }
+        .slider-row input[type="range"] { width: 100%; }
+
+        /* --- Legend --- */
+        .legend { bottom: 30px; left: 10px; max-height: 400px; overflow-y: auto; min-width: 170px; }
+        .legend-section { margin-bottom: 12px; }
+        .legend-section h4 { margin: 0 0 6px 0; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 12px; }
+        .legend-swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+        /* --- Info box --- */
+        .info-box {
+            position: absolute; bottom: 30px; right: 10px; z-index: 1000;
+            background: #fff; padding: 16px; border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); max-width: 320px; display: none;
+        }
+        .info-box h3 { margin: 0 0 10px 0; font-size: 15px; font-weight: 600; }
+        .info-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; }
+        .info-label { color: #64748b; }
+        .info-alt { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+
+        /* --- Empty state --- */
+        .empty-state {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 500; text-align: center; color: #475569; pointer-events: none;
+            background: rgba(255, 255, 255, 0.92); padding: 32px 40px; border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .empty-state h2 { margin: 0 0 8px; font-size: 20px; color: #1e293b; }
+        .empty-state p { margin: 4px 0; font-size: 14px; }
+        .empty-state.hidden { display: none; }
+
+        .help-text { font-size: 11px; color: #94a3b8; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>ICEYE D&amp;C Viewer</h1>
+        <span id="status"></span>
+        <div class="header-actions">
+            <label class="btn">
+                Load SAR + KML
+                <input type="file" id="sarInput" accept=".png,.jpg,.jpeg,.kml" multiple />
+            </label>
+            <label class="btn">
+                Load Detections
+                <input type="file" id="geojsonInput" accept=".geojson,.json" />
+            </label>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="emptyState" class="empty-state">
+        <h2>Load your D&amp;C data</h2>
+        <p>Use the buttons above to load a SAR image (PNG + KML) and detection results (GeoJSON).</p>
+        <p>These files are available from the ICEYE Tasking API after a D&amp;C task is fulfilled.</p>
+    </div>
+
+    <div class="panel layer-control">
+        <h3>Layers</h3>
+        <label><input type="checkbox" id="toggleStreet" checked> Street Map</label>
+        <label><input type="checkbox" id="toggleSatellite"> Satellite</label>
+        <label><input type="checkbox" id="toggleSAR" checked disabled> SAR Image</label>
+        <label><input type="checkbox" id="toggleDetections" checked> Detections</label>
+        <div class="slider-row">
+            <div class="slider-label">SAR Opacity</div>
+            <input type="range" id="sarOpacity" min="0" max="100" value="85">
+        </div>
+        <div class="help-text">
+            <strong>Tip:</strong> Select both the PNG and KML files at once (Cmd/Ctrl+click).
+        </div>
+    </div>
+
+    <div class="panel legend" id="legend"></div>
+
+    <div class="info-box" id="infoBox">
+        <h3 id="infoTitle">Detection</h3>
+        <div id="infoContent"></div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ---------------------------------------------------------------
+        // Color palettes for each detection domain
+        // ---------------------------------------------------------------
+        var COLOR_MAPS = {
+            vessels: {
+                'containership': '#e74c3c', 'container ship': '#e74c3c',
+                'bulkcarrier': '#3498db', 'bulk carrier': '#3498db',
+                'tanker': '#2ecc71',
+                'vehicle_carrier': '#9b59b6', 'vehicle carrier': '#9b59b6', 'ro-ro': '#9b59b6',
+                'barge': '#f39c12', 'fishing': '#e67e22', 'motor_hopper': '#e67e22',
+                'tug': '#1abc9c',
+                'passenger': '#3498db',
+                'naval': '#c0392b', 'military': '#c0392b', 'submarine': '#2c3e50',
+                'unknown': '#95a5a6', 'default': '#95a5a6'
+            },
+            aircraft: {
+                'fighter': '#e74c3c', 'attack': '#e74c3c', 'fighter-bomber': '#e74c3c',
+                'attack/fighter/fighter-bomber': '#e74c3c',
+                'bomber': '#c0392b',
+                'transport': '#3498db', 'transport_2engine': '#3498db', 'transport_4engine': '#2980b9',
+                'twin-turboprop transport': '#3498db',
+                'helicopter': '#2ecc71', 'rotorcraft': '#2ecc71',
+                'trainer': '#f39c12',
+                'reconnaissance': '#9b59b6', 'awacs': '#8e44ad',
+                'tanker': '#1abc9c',
+                'uav': '#e67e22', 'drone': '#e67e22',
+                'airplane': '#3498db',
+                'unknown': '#95a5a6', 'default': '#95a5a6'
+            },
+            vehicles: {
+                'tank': '#c0392b', 'mbt': '#c0392b', 'main battle tank': '#c0392b',
+                'apc': '#e74c3c', 'ifv': '#e74c3c', 'armored': '#e74c3c',
+                'artillery': '#9b59b6', 'mlrs': '#8e44ad',
+                'sam': '#2ecc71', 'air defense': '#2ecc71',
+                'truck': '#3498db', 'transport': '#3498db',
+                'jeep': '#1abc9c', 'car': '#1abc9c',
+                'military vehicle': '#f39c12',
+                'unknown': '#95a5a6', 'default': '#95a5a6'
+            }
+        };
+
+        var LEGEND_DEFS = {
+            vessels: {
+                title: 'Vessel Types',
+                items: [
+                    { color: '#e74c3c', label: 'Container Ship' },
+                    { color: '#3498db', label: 'Bulk Carrier / Passenger' },
+                    { color: '#2ecc71', label: 'Tanker' },
+                    { color: '#9b59b6', label: 'Vehicle Carrier / Ro-Ro' },
+                    { color: '#f39c12', label: 'Barge' },
+                    { color: '#1abc9c', label: 'Tug' },
+                    { color: '#e67e22', label: 'Fishing' },
+                    { color: '#c0392b', label: 'Naval / Military' },
+                    { color: '#95a5a6', label: 'Unknown' }
+                ]
+            },
+            aircraft: {
+                title: 'Aircraft Types',
+                items: [
+                    { color: '#e74c3c', label: 'Fighter / Attack' },
+                    { color: '#c0392b', label: 'Bomber' },
+                    { color: '#3498db', label: 'Transport' },
+                    { color: '#2ecc71', label: 'Helicopter' },
+                    { color: '#f39c12', label: 'Trainer' },
+                    { color: '#9b59b6', label: 'Reconnaissance' },
+                    { color: '#8e44ad', label: 'AWACS' },
+                    { color: '#1abc9c', label: 'Tanker' },
+                    { color: '#e67e22', label: 'UAV / Drone' },
+                    { color: '#95a5a6', label: 'Unknown' }
+                ]
+            },
+            vehicles: {
+                title: 'Vehicle Types',
+                items: [
+                    { color: '#c0392b', label: 'Tank / MBT' },
+                    { color: '#e74c3c', label: 'APC / IFV' },
+                    { color: '#9b59b6', label: 'Artillery' },
+                    { color: '#8e44ad', label: 'MLRS' },
+                    { color: '#2ecc71', label: 'SAM / Air Defense' },
+                    { color: '#3498db', label: 'Truck / Transport' },
+                    { color: '#1abc9c', label: 'Jeep / Car' },
+                    { color: '#f39c12', label: 'Military Vehicle' },
+                    { color: '#95a5a6', label: 'Unknown' }
+                ]
+            }
+        };
+
+        // ---------------------------------------------------------------
+        // Map initialisation
+        // ---------------------------------------------------------------
+        var map = L.map('map').setView([20, 0], 2);
+
+        var streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        var satelliteLayer = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            { attribution: '&copy; Esri' }
+        );
+
+        var sarLayer = null;
+        var detectionsLayer = L.layerGroup().addTo(map);
+        var sarImageUrl = null;
+        var sarBounds = null;
+        var currentDetectionType = null;
+
+        // ---------------------------------------------------------------
+        // Helpers
+        // ---------------------------------------------------------------
+        function setStatus(msg, isLoading) {
+            var el = document.getElementById('status');
+            el.textContent = msg;
+            el.className = isLoading ? 'loading' : '';
+        }
+
+        function hideEmptyState() {
+            document.getElementById('emptyState').classList.add('hidden');
+        }
+
+        // ---------------------------------------------------------------
+        // Detection type inference
+        // ---------------------------------------------------------------
+        function detectType(geojson) {
+            var props = (geojson.properties && geojson.properties.analysis) || {};
+            var analysisType = (props.type || '').toLowerCase();
+            if (analysisType.includes('maritime') || analysisType.includes('vessel')) return 'vessels';
+            if (analysisType.includes('aircraft') || analysisType.includes('aviation')) return 'aircraft';
+            if (analysisType.includes('vehicle') || analysisType.includes('ground')) return 'vehicles';
+
+            // Fallback: inspect feature properties
+            var features = geojson.features || [];
+            for (var i = 0; i < Math.min(features.length, 5); i++) {
+                var p = features[i].properties || {};
+                var cat = ((p.supercategory || '') + ' ' + (p.category || '')).toLowerCase();
+                if (cat.includes('ship') || cat.includes('vessel')) return 'vessels';
+                if (cat.includes('aircraft') || cat.includes('plane') || cat.includes('helicopter')) return 'aircraft';
+                if (cat.includes('vehicle') || cat.includes('tank') || cat.includes('truck')) return 'vehicles';
+            }
+            return 'vessels';
+        }
+
+        function getColor(props, type) {
+            var palette = COLOR_MAPS[type] || COLOR_MAPS.vessels;
+            var keys = [
+                (props.class_id || '').toLowerCase(),
+                (props.type || '').toLowerCase(),
+                (props.title || '').toLowerCase(),
+                (props.subcategory || '').toLowerCase()
+            ];
+            for (var i = 0; i < keys.length; i++) {
+                if (keys[i] && palette[keys[i]]) return palette[keys[i]];
+            }
+            // Partial match
+            for (var j = 0; j < keys.length; j++) {
+                if (!keys[j]) continue;
+                var paletteKeys = Object.keys(palette);
+                for (var k = 0; k < paletteKeys.length; k++) {
+                    if (keys[j].includes(paletteKeys[k]) || paletteKeys[k].includes(keys[j])) {
+                        return palette[paletteKeys[k]];
+                    }
+                }
+            }
+            return palette['default'] || '#95a5a6';
+        }
+
+        // ---------------------------------------------------------------
+        // Legend
+        // ---------------------------------------------------------------
+        function updateLegend(type) {
+            var def = LEGEND_DEFS[type];
+            if (!def) return;
+            var html = '<div class="legend-section"><h4>' + def.title + '</h4>';
+            for (var i = 0; i < def.items.length; i++) {
+                var item = def.items[i];
+                html += '<div class="legend-item">' +
+                    '<span class="legend-swatch" style="background:' + item.color + '"></span>' +
+                    item.label + '</div>';
+            }
+            html += '</div>';
+            document.getElementById('legend').innerHTML = html;
+        }
+
+        // ---------------------------------------------------------------
+        // KML parsing — extracts geographic bounds for the SAR overlay
+        // ---------------------------------------------------------------
+        function parseKML(kmlText) {
+            var parser = new DOMParser();
+            var doc = parser.parseFromString(kmlText, 'text/xml');
+
+            var latLonQuad = doc.querySelector('LatLonQuad coordinates');
+            if (latLonQuad) {
+                var coords = latLonQuad.textContent.trim().split(/\s+/);
+                var points = coords.map(function (c) {
+                    var parts = c.split(',').map(Number);
+                    return [parts[1], parts[0]]; // [lat, lon]
+                });
+                var lats = points.map(function (p) { return p[0]; });
+                var lons = points.map(function (p) { return p[1]; });
+                return L.latLngBounds(
+                    [Math.min.apply(null, lats), Math.min.apply(null, lons)],
+                    [Math.max.apply(null, lats), Math.max.apply(null, lons)]
+                );
+            }
+
+            var latLonBox = doc.querySelector('LatLonBox');
+            if (latLonBox) {
+                var north = parseFloat(latLonBox.querySelector('north').textContent);
+                var south = parseFloat(latLonBox.querySelector('south').textContent);
+                var east  = parseFloat(latLonBox.querySelector('east').textContent);
+                var west  = parseFloat(latLonBox.querySelector('west').textContent);
+                return L.latLngBounds([[south, west], [north, east]]);
+            }
+
+            return null;
+        }
+
+        // ---------------------------------------------------------------
+        // SAR image loading (PNG + KML)
+        // ---------------------------------------------------------------
+        document.getElementById('sarInput').addEventListener('change', async function (e) {
+            var files = Array.from(e.target.files);
+
+            for (var i = 0; i < files.length; i++) {
+                var file = files[i];
+                var ext = file.name.split('.').pop().toLowerCase();
+
+                if (['png', 'jpg', 'jpeg'].includes(ext)) {
+                    sarImageUrl = URL.createObjectURL(file);
+                    setStatus('Image: ' + file.name, true);
+                } else if (ext === 'kml') {
+                    var text = await file.text();
+                    sarBounds = parseKML(text);
+                    if (sarBounds) setStatus('Bounds from ' + file.name);
+                }
+            }
+
+            if (sarImageUrl && sarBounds) {
+                createSAROverlay();
+            } else if (sarImageUrl && !sarBounds) {
+                setStatus('Need KML file for positioning');
+            } else if (!sarImageUrl && sarBounds) {
+                setStatus('Bounds loaded — now load the PNG');
+            }
+        });
+
+        function createSAROverlay() {
+            if (sarLayer) map.removeLayer(sarLayer);
+
+            var opacity = document.getElementById('sarOpacity').value / 100;
+            sarLayer = L.imageOverlay(sarImageUrl, sarBounds, {
+                opacity: opacity,
+                interactive: false
+            }).addTo(map);
+
+            document.getElementById('toggleSAR').disabled = false;
+            document.getElementById('toggleSAR').checked = true;
+
+            map.fitBounds(sarBounds);
+            detectionsLayer.bringToFront();
+            hideEmptyState();
+            setStatus('SAR image loaded');
+        }
+
+        document.getElementById('sarOpacity').addEventListener('input', function () {
+            if (sarLayer) sarLayer.setOpacity(this.value / 100);
+        });
+
+        // ---------------------------------------------------------------
+        // GeoJSON detection loading
+        // ---------------------------------------------------------------
+        document.getElementById('geojsonInput').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            if (!file) return;
+
+            setStatus('Loading ' + file.name + '...', true);
+
+            var reader = new FileReader();
+            reader.onload = function (event) {
+                try {
+                    var geojson = JSON.parse(event.target.result);
+                    loadGeoJSON(geojson);
+                    var count = (geojson.features || []).length;
+                    setStatus(count + ' detection' + (count !== 1 ? 's' : '') + ' loaded');
+                } catch (err) {
+                    setStatus('Error: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function loadGeoJSON(geojson) {
+            detectionsLayer.clearLayers();
+
+            if (!geojson.features || geojson.features.length === 0) {
+                setStatus('No features found in GeoJSON');
+                return;
+            }
+
+            currentDetectionType = detectType(geojson);
+            updateLegend(currentDetectionType);
+
+            var geoJsonLayer = L.geoJSON(geojson, {
+                style: function (feature) {
+                    return {
+                        color: getColor(feature.properties, currentDetectionType),
+                        weight: 3,
+                        opacity: 1,
+                        fillOpacity: 0.3
+                    };
+                },
+                onEachFeature: function (feature, layer) {
+                    layer.on('click', function () { showInfo(feature.properties); });
+                    layer.on('mouseover', function () { layer.setStyle({ weight: 5, fillOpacity: 0.6 }); });
+                    layer.on('mouseout', function () { layer.setStyle({ weight: 3, fillOpacity: 0.3 }); });
+                }
+            });
+
+            detectionsLayer.addLayer(geoJsonLayer);
+
+            if (!sarLayer) {
+                var bounds = geoJsonLayer.getBounds();
+                if (bounds.isValid()) map.fitBounds(bounds, { padding: [50, 50] });
+            }
+
+            hideEmptyState();
+        }
+
+        // ---------------------------------------------------------------
+        // Detection info panel
+        // ---------------------------------------------------------------
+        function esc(str) {
+            var el = document.createElement('span');
+            el.textContent = str;
+            return el.innerHTML;
+        }
+
+        function infoRow(label, value) {
+            return '<div class="info-row"><span class="info-label">' + esc(label) + ':</span> ' + esc(String(value)) + '</div>';
+        }
+
+        function showInfo(props) {
+            var title = props.title || props.type || props.class_id || 'Unknown';
+            document.getElementById('infoTitle').textContent = title;
+
+            var html = '';
+            if (props.supercategory)
+                html += infoRow('Category', props.supercategory);
+            if (props.category && props.category !== props.supercategory)
+                html += infoRow('Type', props.category);
+            if (props.subcategory)
+                html += infoRow('Subtype', props.subcategory);
+            if (props.type && props.type !== title)
+                html += infoRow('Class', props.type);
+            if (props.length)
+                html += infoRow('Length', props.length + ' m');
+            if (props.fighter_class)
+                html += infoRow('Fighter class', props.fighter_class);
+            if (props.score !== undefined)
+                html += infoRow('Confidence', (props.score * 100).toFixed(1) + '%');
+            if (props.det_score !== undefined)
+                html += infoRow('Detection score', (props.det_score * 100).toFixed(1) + '%');
+
+            if (props.alt_title && props.alt_title !== title) {
+                var altText = props.alt_title;
+                if (props.alt_score !== undefined)
+                    altText += ' (' + (props.alt_score * 100).toFixed(1) + '%)';
+                html += '<div class="info-alt">' + infoRow('Alt', altText) + '</div>';
+            }
+
+            document.getElementById('infoContent').innerHTML = html;
+            document.getElementById('infoBox').style.display = 'block';
+        }
+
+        // ---------------------------------------------------------------
+        // Layer toggle controls
+        // ---------------------------------------------------------------
+        document.getElementById('toggleStreet').addEventListener('change', function () {
+            this.checked ? map.addLayer(streetLayer) && streetLayer.bringToBack() : map.removeLayer(streetLayer);
+        });
+        document.getElementById('toggleSatellite').addEventListener('change', function () {
+            this.checked ? map.addLayer(satelliteLayer) && satelliteLayer.bringToBack() : map.removeLayer(satelliteLayer);
+        });
+        document.getElementById('toggleSAR').addEventListener('change', function () {
+            if (!sarLayer) return;
+            this.checked ? map.addLayer(sarLayer) && detectionsLayer.bringToFront() : map.removeLayer(sarLayer);
+        });
+        document.getElementById('toggleDetections').addEventListener('change', function () {
+            this.checked ? map.addLayer(detectionsLayer) : map.removeLayer(detectionsLayer);
+        });
+
+        map.on('click', function (e) {
+            if (!e.originalEvent.target.closest('.leaflet-interactive')) {
+                document.getElementById('infoBox').style.display = 'none';
+            }
+        });
+
+    })();
+    </script>
+</body>
+</html>
